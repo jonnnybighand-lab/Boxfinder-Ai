@@ -1,0 +1,159 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoxFinder AI</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f1f4f8;margin:0;color:#202b3c}
+header{background:#183b65;color:white;padding:22px;text-align:center}
+header h1{margin:0;font-size:27px}
+main{padding:16px;max-width:650px;margin:auto}
+.card{background:white;padding:17px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 8px #0001}
+h2{font-size:19px;margin-top:0}
+input,textarea,button{width:100%;padding:13px;margin:6px 0;border-radius:8px;border:1px solid #ccd3dd;font-size:16px}
+button{background:#2164a5;color:white;border:0;font-weight:bold}
+button.secondary{background:#526477}
+button.danger{background:#a83b3b}
+.box{border:1px solid #d8dee8;border-radius:9px;padding:13px;margin:12px 0}
+.box h3{margin:0 0 8px}
+.small{font-size:13px;color:#64748b}
+#results{margin-top:12px}
+img.photo{width:85px;height:85px;object-fit:cover;border-radius:8px;margin:5px}
+</style>
+</head>
+<body>
+<header>
+<h1>📦 BoxFinder AI</h1>
+<p>Your personal box inventory</p>
+</header>
+<main>
+<div class="card">
+<h2>🔎 Find an item</h2>
+<input id="search" placeholder="Search item names..." oninput="showBoxes()">
+<div id="results"></div>
+</div>
+
+<div class="card">
+<h2>➕ Create a new box</h2>
+<input id="boxname" placeholder="Box description (e.g. Kitchen)">
+<input id="location" placeholder="Storage location">
+<input id="items" placeholder="Items (separate with commas)">
+<input id="photos" type="file" accept="image/*" capture="environment" multiple>
+<button onclick="addBox()">Save New Box</button>
+<p class="small">Box numbers are assigned automatically.</p>
+</div>
+
+<div class="card">
+<h2>📦 My Boxes</h2>
+<div id="boxes"></div>
+</div>
+</main>
+
+<script>
+let inventory=JSON.parse(localStorage.getItem("boxfinder")||"[]");
+
+function save(){
+ localStorage.setItem("boxfinder",JSON.stringify(inventory));
+ showBoxes();
+}
+
+function addBox(){
+ const name=document.getElementById("boxname").value.trim();
+ const location=document.getElementById("location").value.trim();
+ const items=document.getElementById("items").value;
+ const files=document.getElementById("photos").files;
+ if(!name&&!items.trim()){
+  alert("Please enter a box description or an item.");
+  return;
+ }
+ const box={
+  id:inventory.length?Math.max(...inventory.map(b=>b.id))+1:1,
+  name:name||"Storage box",
+  location:location||"Not specified",
+  items:items.split(",").map(x=>x.trim()).filter(Boolean),
+  photos:[]
+ };
+ inventory.push(box);
+ const readers=[...files].map(file=>new Promise(resolve=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(reader.result);
+  reader.readAsDataURL(file);
+ }));
+ Promise.all(readers).then(images=>{
+  box.photos=images;
+  save();
+  document.getElementById("boxname").value="";
+  document.getElementById("location").value="";
+  document.getElementById("items").value="";
+  document.getElementById("photos").value="";
+  alert("Box saved!");
+ });
+}
+
+function showBoxes(){
+ const query=document.getElementById("search").value.toLowerCase();
+ const area=document.getElementById("boxes");
+ const results=document.getElementById("results");
+ area.innerHTML="";
+ results.innerHTML="";
+ let found=0;
+ inventory.forEach(box=>{
+  const matches=box.items.filter(i=>i.toLowerCase().includes(query));
+  if(query&&matches.length){
+   results.innerHTML+=`<p><b>${matches.join(", ")}</b> — Box #${box.id}: ${box.name}</p>`;
+   found++;
+  }
+  if(!query||matches.length||box.name.toLowerCase().includes(query)){
+   const div=document.createElement("div");
+   div.className="box";
+   div.innerHTML=`
+   <h3>📦 Box #${box.id} — ${escapeHTML(box.name)}</h3>
+   <p><b>Location:</b> ${escapeHTML(box.location)}</p>
+   <p><b>Items:</b> ${box.items.map(escapeHTML).join(", ")||"No items yet"}</p>
+   <div>${box.photos.map(p=>`<img class="photo" src="${p}">`).join("")}</div>
+   <button onclick="editBox(${box.id})">Edit Items</button>
+   <button class="secondary" onclick="printBox(${box.id})">Print Box Label</button>
+   <button class="danger" onclick="deleteBox(${box.id})">Delete Box</button>`;
+   area.appendChild(div);
+  }
+ });
+ if(query&&!found)results.innerHTML="<p>No matching items found.</p>";
+ if(!inventory.length)area.innerHTML="<p>No boxes created yet.</p>";
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function editBox(id){
+ const box=inventory.find(b=>b.id===id);
+ const value=prompt("Enter item names separated by commas:",box.items.join(", "));
+ if(value!==null){
+  box.items=value.split(",").map(x=>x.trim()).filter(Boolean);
+  save();
+ }
+}
+
+function deleteBox(id){
+ if(confirm("Delete this box?")){
+  inventory=inventory.filter(b=>b.id!==id);
+  save();
+ }
+}
+
+function printBox(id){
+ const b=inventory.find(x=>x.id===id);
+ const w=window.open("","_blank");
+ if(!w){alert("Allow pop-ups to print labels.");return;}
+ w.document.write(`<h1>Box #${b.id}</h1><h2>${escapeHTML(b.name)}</h2><p>Location: ${escapeHTML(b.location)}</p><p>Items: ${b.items.map(escapeHTML).join(", ")}</p>`);
+ w.document.close();
+ w.print();
+}
+
+showBoxes();
+</script>
+</body>
+</html>
