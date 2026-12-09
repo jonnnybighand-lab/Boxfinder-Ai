@@ -4,156 +4,306 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172554">
 <title>BoxFinder AI</title>
 <style>
 *{box-sizing:border-box}
-body{font-family:Arial,sans-serif;background:#f1f4f8;margin:0;color:#202b3c}
-header{background:#183b65;color:white;padding:22px;text-align:center}
-header h1{margin:0;font-size:27px}
-main{padding:16px;max-width:650px;margin:auto}
-.card{background:white;padding:17px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 8px #0001}
+body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
+header{background:#172554;color:white;padding:22px 16px}
+header h1{margin:0;font-size:25px}
+header p{margin:7px 0 0;color:#dbeafe}
+main{max-width:750px;margin:auto;padding:15px}
+section{background:white;padding:17px;margin-bottom:15px;border-radius:13px;box-shadow:0 2px 8px #0000000d}
 h2{font-size:19px;margin-top:0}
-input,textarea,button{width:100%;padding:13px;margin:6px 0;border-radius:8px;border:1px solid #ccd3dd;font-size:16px}
-button{background:#2164a5;color:white;border:0;font-weight:bold}
-button.secondary{background:#526477}
-button.danger{background:#a83b3b}
-.box{border:1px solid #d8dee8;border-radius:9px;padding:13px;margin:12px 0}
+input,button{font-size:16px;padding:12px;border-radius:8px}
+input{width:100%;border:1px solid #cbd5e1;margin:5px 0 12px}
+button{border:0;background:#1d4ed8;color:white;font-weight:bold;margin:4px 2px;cursor:pointer}
+button.secondary{background:#475569}
+button.danger{background:#b91c1c}
+.itemrow{display:flex;gap:8px;align-items:center}
+.itemrow input:first-child{flex:2}
+.itemrow input:nth-child(2){flex:1}
+.box{border:1px solid #cbd5e1;padding:13px;border-radius:10px;margin:12px 0}
 .box h3{margin:0 0 8px}
+.box img{width:85px;height:85px;object-fit:cover;border-radius:7px;margin:5px}
 .small{font-size:13px;color:#64748b}
-#results{margin-top:12px}
-img.photo{width:85px;height:85px;object-fit:cover;border-radius:8px;margin:5px}
+#status{font-weight:bold;color:#166534}
+#pending li{margin:8px 0}
 </style>
 </head>
 <body>
 <header>
 <h1>📦 BoxFinder AI</h1>
-<p>Your personal box inventory</p>
+<p>Your personal inventory — stored on this device</p>
 </header>
 <main>
-<div class="card">
-<h2>🔎 Find an item</h2>
-<input id="search" placeholder="Search item names..." oninput="showBoxes()">
+<section>
+<h2>Create a new box</h2>
+<label>Box description</label>
+<input id="boxName" placeholder="Example: Garage tools">
+<h3>Add items</h3>
+<input id="itemName" placeholder="Item name">
+<label>Quantity</label>
+<input id="quantity" type="number" min="1" value="1">
+<button onclick="addItem()">Add item</button>
+<ul id="pending"></ul>
+<h3>Photographs</h3>
+<input id="photos" type="file" accept="image/*" multiple>
+<button onclick="saveBox()">Save box</button>
+<p id="status"></p>
+</section>
+<section>
+<h2>Search your boxes</h2>
+<input id="search" placeholder="Search for an item or box..." oninput="searchBoxes()">
 <div id="results"></div>
-</div>
+</section>
+<section>
+<h2>All your boxes</h2>
+<div id="boxes">Loading boxes...</div>
+</section>
+<section>
+<h2>Backup and restore</h2>
+<p class="small">Save a backup file somewhere safe. You can use it to transfer your inventory to another phone.</p>
+<button onclick="exportBackup()">Export backup</button>
+<label>Restore a backup</label>
+<input type="file" id="backupFile" accept=".json,application/json">
+<button onclick="restoreBackup()">Restore backup</button>
+<p id="backupStatus"></p>
+</section>
+</main>
 
-<div class="card">
-<h2>➕ Create a new box</h2>
-<input id="boxname" placeholder="Box description (e.g. Kitchen)">
-<input id="location" placeholder="Storage location">
-<input id="items" placeholder="Items (separate with commas)">
-<input id="photos" type="file" accept="image/*" capture="environment" multiple>
-<button onclick="addBox()">Save New Box</button>
-<p class="small">Box numbers are assigned automatically.</p>
-</div>
-
-<div class="card">
-<h2>📦 My Boxes</h2>
-<div id="boxes"></div>
-</div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172554">
+<title>BoxFinder AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
+header{background:#172554;color:white;padding:22px 16px}
+header h1{margin:0;font-size:25px}
+header p{margin:7px 0 0;color:#dbeafe}
+main{max-width:750px;margin:auto;padding:15px}
+section{background:white;padding:17px;margin-bottom:15px;border-radius:13px;box-shadow:0 2px 8px #0000000d}
+h2{font-size:19px;margin-top:0}
+input,button{font-size:16px;padding:12px;border-radius:8px}
+input{width:100%;border:1px solid #cbd5e1;margin:5px 0 12px}
+button{border:0;background:#1d4ed8;color:white;font-weight:bold;margin:4px 2px;cursor:pointer}
+button.secondary{background:#475569}
+button.danger{background:#b91c1c}
+.itemrow{display:flex;gap:8px;align-items:center}
+.itemrow input:first-child{flex:2}
+.itemrow input:nth-child(2){flex:1}
+.box{border:1px solid #cbd5e1;padding:13px;border-radius:10px;margin:12px 0}
+.box h3{margin:0 0 8px}
+.box img{width:85px;height:85px;object-fit:cover;border-radius:7px;margin:5px}
+.small{font-size:13px;color:#64748b}
+#status{font-weight:bold;color:#166534}
+#pending li{margin:8px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>📦 BoxFinder AI</h1>
+<p>Your personal inventory — stored on this device</p>
+</header>
+<main>
+<section>
+<h2>Create a new box</h2>
+<label>Box description</label>
+<input id="boxName" placeholder="Example: Garage tools">
+<h3>Add items</h3>
+<input id="itemName" placeholder="Item name">
+<label>Quantity</label>
+<input id="quantity" type="number" min="1" value="1">
+<button onclick="addItem()">Add item</button>
+<ul id="pending"></ul>
+<h3>Photographs</h3>
+<input id="photos" type="file" accept="image/*" multiple>
+<button onclick="saveBox()">Save box</button>
+<p id="status"></p>
+</section>
+<section>
+<h2>Search your boxes</h2>
+<input id="search" placeholder="Search for an item or box..." oninput="searchBoxes()">
+<div id="results"></div>
+</section>
+<section>
+<h2>All your boxes</h2>
+<div id="boxes">Loading boxes...</div>
+</section>
+<section>
+<h2>Backup and restore</h2>
+<p class="small">Save a backup file somewhere safe. You can use it to transfer your inventory to another phone.</p>
+<button onclick="exportBackup()">Export backup</button>
+<label>Restore a backup</label>
+<input type="file" id="backupFile" accept=".json,application/json">
+<button onclick="restoreBackup()">Restore backup</button>
+<p id="backupStatus"></p>
+</section>
 </main>
 
 <script>
-let inventory=JSON.parse(localStorage.getItem("boxfinder")||"[]");
+function boxHTML(box){
+ const items=(box.items||[]).map((item,index)=>`
+  <div class="itemrow">
+   <input value="${escapeHTML(item.name)}" id="name-${box.id}-${index}">
+   <input type="number" min="1" value="${item.quantity}" id="qty-${box.id}-${index}">
+  </div>
+ `).join("");
 
-function save(){
- localStorage.setItem("boxfinder",JSON.stringify(inventory));
- showBoxes();
+ const photos=(box.photos||[]).map(photo=>
+  `<img src="${photo}" alt="Box photograph">`
+ ).join("");
+
+ return `
+ <div class="box">
+  <h3>Box ${box.number}: ${escapeHTML(box.name||"Unnamed box")}</h3>
+  <p class="small">${new Date(box.created).toLocaleDateString()}</p>
+  ${items||"<p>No items recorded.</p>"}
+  ${photos}
+  <p>
+   <button onclick="saveEdits(${box.id},${(box.items||[]).length})">Save changes</button>
+   <button class="secondary" onclick="printLabel(${box.id})">Print label</button>
+   <button class="danger" onclick="removeBox(${box.id})">Delete box</button>
+  </p>
+ </div>`;
 }
 
-function addBox(){
- const name=document.getElementById("boxname").value.trim();
- const location=document.getElementById("location").value.trim();
- const items=document.getElementById("items").value;
- const files=document.getElementById("photos").files;
- if(!name&&!items.trim()){
-  alert("Please enter a box description or an item.");
+async function displayBoxes(){
+ const boxes=await getBoxes();
+ boxes.sort((a,b)=>a.number-b.number);
+ el("boxes").innerHTML=boxes.length?
+  boxes.map(boxHTML).join(""):"No boxes saved yet.";
+}
+
+async function saveEdits(id,count){
+ const boxes=await getBoxes();
+ const box=boxes.find(b=>b.id===id);
+ if(!box)return;
+ for(let i=0;i<count;i++){
+  const name=el(`name-${id}-${i}`).value.trim();
+  const quantity=Math.max(1,Number(el(`qty-${id}-${i}`).value)||1);
+  box.items[i]={name,quantity};
+ }
+ await updateBox(box);
+ await displayBoxes();
+ alert("Changes saved.");
+}
+
+async function removeBox(id){
+ if(!confirm("Delete this box permanently?"))return;
+ await deleteBox(id);
+ await displayBoxes();
+}
+
+async function searchBoxes(){
+ const term=el("search").value.toLowerCase().trim();
+ const boxes=await getBoxes();
+ const matches=boxes.filter(box=>
+  (box.name||"").toLowerCase().includes(term)||
+  String(box.number).includes(term)||
+  (box.items||[]).some(item=>item.name.toLowerCase().includes(term))
+ );
+ el("results").innerHTML=matches.length?
+  matches.map(box=>`
+   <div class="box">
+    <strong>Box ${box.number}: ${escapeHTML(box.name||"Unnamed")}</strong>
+    <p>${(box.items||[]).map(item=>
+     `${escapeHTML(item.name)} × ${item.quantity}`
+    ).join(", ")}</p>
+   </div>`).join(""):"No matching boxes found.";
+}
+
+async function exportBackup(){
+ const boxes=await getBoxes();
+ const backup={
+  app:"BoxFinder AI",
+  version:1,
+  exported:new Date().toISOString(),
+  boxes
+ };
+ const blob=new Blob([JSON.stringify(backup)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+ link.href=url;
+ link.download="BoxFinder-backup.json";
+ link.click();
+ URL.revokeObjectURL(url);
+ el("backupStatus").textContent="Backup file prepared.";
+}
+
+async function restoreBackup(){
+ const file=el("backupFile").files[0];
+ if(!file){
+  el("backupStatus").textContent="Choose a backup file first.";
   return;
  }
- const box={
-  id:inventory.length?Math.max(...inventory.map(b=>b.id))+1:1,
-  name:name||"Storage box",
-  location:location||"Not specified",
-  items:items.split(",").map(x=>x.trim()).filter(Boolean),
-  photos:[]
- };
- inventory.push(box);
- const readers=[...files].map(file=>new Promise(resolve=>{
-  const reader=new FileReader();
-  reader.onload=()=>resolve(reader.result);
-  reader.readAsDataURL(file);
- }));
- Promise.all(readers).then(images=>{
-  box.photos=images;
-  save();
-  document.getElementById("boxname").value="";
-  document.getElementById("location").value="";
-  document.getElementById("items").value="";
-  document.getElementById("photos").value="";
-  alert("Box saved!");
- });
-}
+ if(!confirm("Restore this backup? Existing box records will be replaced."))return;
 
-function showBoxes(){
- const query=document.getElementById("search").value.toLowerCase();
- const area=document.getElementById("boxes");
- const results=document.getElementById("results");
- area.innerHTML="";
- results.innerHTML="";
- let found=0;
- inventory.forEach(box=>{
-  const matches=box.items.filter(i=>i.toLowerCase().includes(query));
-  if(query&&matches.length){
-   results.innerHTML+=`<p><b>${matches.join(", ")}</b> — Box #${box.id}: ${box.name}</p>`;
-   found++;
-  }
-  if(!query||matches.length||box.name.toLowerCase().includes(query)){
-   const div=document.createElement("div");
-   div.className="box";
-   div.innerHTML=`
-   <h3>📦 Box #${box.id} — ${escapeHTML(box.name)}</h3>
-   <p><b>Location:</b> ${escapeHTML(box.location)}</p>
-   <p><b>Items:</b> ${box.items.map(escapeHTML).join(", ")||"No items yet"}</p>
-   <div>${box.photos.map(p=>`<img class="photo" src="${p}">`).join("")}</div>
-   <button onclick="editBox(${box.id})">Edit Items</button>
-   <button class="secondary" onclick="printBox(${box.id})">Print Box Label</button>
-   <button class="danger" onclick="deleteBox(${box.id})">Delete Box</button>`;
-   area.appendChild(div);
-  }
- });
- if(query&&!found)results.innerHTML="<p>No matching items found.</p>";
- if(!inventory.length)area.innerHTML="<p>No boxes created yet.</p>";
-}
+ try{
+  const data=JSON.parse(await file.text());
+  if(!Array.isArray(data.boxes))throw new Error("Invalid backup");
 
-function escapeHTML(s){
- return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
+  const transaction=database.transaction(STORE_NAME,"readwrite");
+  const store=transaction.objectStore(STORE_NAME);
+  store.clear();
+  data.boxes.forEach(box=>{
+   const copy={...box};
+   delete copy.id;
+   store.add(copy);
+  });
 
-function editBox(id){
- const box=inventory.find(b=>b.id===id);
- const value=prompt("Enter item names separated by commas:",box.items.join(", "));
- if(value!==null){
-  box.items=value.split(",").map(x=>x.trim()).filter(Boolean);
-  save();
+  transaction.oncomplete=async()=>{
+   el("backupStatus").textContent="Backup restored.";
+   await displayBoxes();
+  };
+  transaction.onerror=()=>{
+   el("backupStatus").textContent="Restore failed.";
+  };
+ }catch(error){
+  el("backupStatus").textContent="That backup file could not be read.";
  }
 }
 
-function deleteBox(id){
- if(confirm("Delete this box?")){
-  inventory=inventory.filter(b=>b.id!==id);
-  save();
+async function printLabel(id){
+ const boxes=await getBoxes();
+ const box=boxes.find(b=>b.id===id);
+ if(!box)return;
+
+ const label=window.open("","_blank");
+ if(!label){
+  alert("Please allow pop-ups to print a label.");
+  return;
+ }
+
+ label.document.write(`
+  <html><head><title>Box label</title></head>
+  <body style="font-family:Arial;text-align:center;padding:30px">
+  <h1>BOX ${box.number}</h1>
+  <h2>${escapeHTML(box.name||"Unnamed box")}</h2>
+  <p>${(box.items||[]).map(item=>
+   `${escapeHTML(item.name)} × ${item.quantity}`
+  ).join("<br>")}</p>
+  <p>BoxFinder AI</p>
+  <button onclick="window.print()">Print</button>
+  </body></html>
+ `);
+ label.document.close();
+}
+
+async function startApp(){
+ try{
+  await openDatabase();
+  await displayBoxes();
+ }catch(error){
+  el("boxes").textContent="Storage could not be opened in this browser.";
  }
 }
 
-function printBox(id){
- const b=inventory.find(x=>x.id===id);
- const w=window.open("","_blank");
- if(!w){alert("Allow pop-ups to print labels.");return;}
- w.document.write(`<h1>Box #${b.id}</h1><h2>${escapeHTML(b.name)}</h2><p>Location: ${escapeHTML(b.location)}</p><p>Items: ${b.items.map(escapeHTML).join(", ")}</p>`);
- w.document.close();
- w.print();
-}
-
-showBoxes();
+startApp();
 </script>
 </body>
 </html>
