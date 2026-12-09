@@ -1,306 +1,505 @@
+Boxfinder-AI
+<script>
+const DB_NAME = "BoxFinderLocal";
+const STORE_NAME = "boxes";
+let database;
+let pending = [];
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#172554">
-<title>BoxFinder AI</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
-header{background:#172554;color:white;padding:22px 16px}
-header h1{margin:0;font-size:25px}
-header p{margin:7px 0 0;color:#dbeafe}
-main{max-width:750px;margin:auto;padding:15px}
-section{background:white;padding:17px;margin-bottom:15px;border-radius:13px;box-shadow:0 2px 8px #0000000d}
-h2{font-size:19px;margin-top:0}
-input,button{font-size:16px;padding:12px;border-radius:8px}
-input{width:100%;border:1px solid #cbd5e1;margin:5px 0 12px}
-button{border:0;background:#1d4ed8;color:white;font-weight:bold;margin:4px 2px;cursor:pointer}
-button.secondary{background:#475569}
-button.danger{background:#b91c1c}
-.itemrow{display:flex;gap:8px;align-items:center}
-.itemrow input:first-child{flex:2}
-.itemrow input:nth-child(2){flex:1}
-.box{border:1px solid #cbd5e1;padding:13px;border-radius:10px;margin:12px 0}
-.box h3{margin:0 0 8px}
-.box img{width:85px;height:85px;object-fit:cover;border-radius:7px;margin:5px}
-.small{font-size:13px;color:#64748b}
-#status{font-weight:bold;color:#166534}
-#pending li{margin:8px 0}
-</style>
-</head>
-<body>
-<header>
-<h1>📦 BoxFinder AI</h1>
-<p>Your personal inventory — stored on this device</p>
-</header>
-<main>
-<section>
-<h2>Create a new box</h2>
-<label>Box description</label>
-<input id="boxName" placeholder="Example: Garage tools">
-<h3>Add items</h3>
-<input id="itemName" placeholder="Item name">
-<label>Quantity</label>
-<input id="quantity" type="number" min="1" value="1">
-<button onclick="addItem()">Add item</button>
-<ul id="pending"></ul>
-<h3>Photographs</h3>
-<input id="photos" type="file" accept="image/*" multiple>
-<button onclick="saveBox()">Save box</button>
-<p id="status"></p>
-</section>
-<section>
-<h2>Search your boxes</h2>
-<input id="search" placeholder="Search for an item or box..." oninput="searchBoxes()">
-<div id="results"></div>
-</section>
-<section>
-<h2>All your boxes</h2>
-<div id="boxes">Loading boxes...</div>
-</section>
-<section>
-<h2>Backup and restore</h2>
-<p class="small">Save a backup file somewhere safe. You can use it to transfer your inventory to another phone.</p>
-<button onclick="exportBackup()">Export backup</button>
-<label>Restore a backup</label>
-<input type="file" id="backupFile" accept=".json,application/json">
-<button onclick="restoreBackup()">Restore backup</button>
-<p id="backupStatus"></p>
-</section>
-</main>
+function el(id) {
+  return document.getElementById(id);
+}
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#172554">
-<title>BoxFinder AI</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
-header{background:#172554;color:white;padding:22px 16px}
-header h1{margin:0;font-size:25px}
-header p{margin:7px 0 0;color:#dbeafe}
-main{max-width:750px;margin:auto;padding:15px}
-section{background:white;padding:17px;margin-bottom:15px;border-radius:13px;box-shadow:0 2px 8px #0000000d}
-h2{font-size:19px;margin-top:0}
-input,button{font-size:16px;padding:12px;border-radius:8px}
-input{width:100%;border:1px solid #cbd5e1;margin:5px 0 12px}
-button{border:0;background:#1d4ed8;color:white;font-weight:bold;margin:4px 2px;cursor:pointer}
-button.secondary{background:#475569}
-button.danger{background:#b91c1c}
-.itemrow{display:flex;gap:8px;align-items:center}
-.itemrow input:first-child{flex:2}
-.itemrow input:nth-child(2){flex:1}
-.box{border:1px solid #cbd5e1;padding:13px;border-radius:10px;margin:12px 0}
-.box h3{margin:0 0 8px}
-.box img{width:85px;height:85px;object-fit:cover;border-radius:7px;margin:5px}
-.small{font-size:13px;color:#64748b}
-#status{font-weight:bold;color:#166534}
-#pending li{margin:8px 0}
-</style>
-</head>
-<body>
-<header>
-<h1>📦 BoxFinder AI</h1>
-<p>Your personal inventory — stored on this device</p>
-</header>
-<main>
-<section>
-<h2>Create a new box</h2>
-<label>Box description</label>
-<input id="boxName" placeholder="Example: Garage tools">
-<h3>Add items</h3>
-<input id="itemName" placeholder="Item name">
-<label>Quantity</label>
-<input id="quantity" type="number" min="1" value="1">
-<button onclick="addItem()">Add item</button>
-<ul id="pending"></ul>
-<h3>Photographs</h3>
-<input id="photos" type="file" accept="image/*" multiple>
-<button onclick="saveBox()">Save box</button>
-<p id="status"></p>
-</section>
-<section>
-<h2>Search your boxes</h2>
-<input id="search" placeholder="Search for an item or box..." oninput="searchBoxes()">
-<div id="results"></div>
-</section>
-<section>
-<h2>All your boxes</h2>
-<div id="boxes">Loading boxes...</div>
-</section>
-<section>
-<h2>Backup and restore</h2>
-<p class="small">Save a backup file somewhere safe. You can use it to transfer your inventory to another phone.</p>
-<button onclick="exportBackup()">Export backup</button>
-<label>Restore a backup</label>
-<input type="file" id="backupFile" accept=".json,application/json">
-<button onclick="restoreBackup()">Restore backup</button>
-<p id="backupStatus"></p>
-</section>
-</main>
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore(STORE_NAME, {
+        keyPath: "id",
+        autoIncrement: true
+      });
+    };
+
+    request.onsuccess = () => {
+      database = request.result;
+      resolve();
+    };
+
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function getBoxes() {
+  return new Promise((resolve, reject) => {
+    const request = database.transaction(STORE_NAME)
+      .objectStore(STORE_NAME).getAll();
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function addBox(box) {
+  return new Promise((resolve, reject) => {
+    const request = database.transaction(STORE_NAME, "readwrite")
+      .objectStore(STORE_NAME).add(box);
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function updateBox(box) {
+  return new Promise((resolve, reject) => {
+    const request = database.transaction(STORE_NAME, "readwrite")
+      .objectStore(STORE_NAME).put(box);
+
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function deleteBox(id) {
+  return new Promise((resolve, reject) => {
+    const request = database.transaction(STORE_NAME, "readwrite")
+      .objectStore(STORE_NAME).delete(id);
+
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+}
+
+function addItem() {
+  const name = el("itemName").value.trim();
+  const quantity = Math.max(1, Number(el("quantity").value) || 1);
+
+  if (!name) {
+    el("status").textContent = "Please enter an item name.";
+    return;
+  }
+
+  pending.push({ name, quantity });
+  showPending();
+
+  el("itemName").value = "";
+  el("quantity").value = 1;
+  el("status").textContent = "Item added.";
+}
+
+function showPending() {
+  el("pending").innerHTML = pending.map((item, index) =>
+    `<li>${escapeHTML(item.name)} × ${item.quantity}
+    <button class="secondary" onclick="removePending(${index})">Remove</button></li>`
+  ).join("");
+}
+
+function removePending(index) {
+  pending.splice(index, 1);
+  showPending();
+}
+
+function readPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+async function saveBox() {
+  try {
+    const existing = await getBoxes();
+
+    const pictures = await Promise.all(
+      Array.from(el("photos").files).map(readPhoto)
+    );
+
+    const box = {
+      number: existing.reduce(
+        (n, b) => Math.max(n, b.number || 0), 0
+      ) + 1,
+
+      name: el("boxName").value.trim(),
+      items: [...pending],
+      photos: pictures,
+      created: new Date().toISOString()
+    };
+
+    if (!box.name && !box.items.length && !pictures.length) {
+      el("status").textContent =
+        "Add a description, item, or photo first.";
+      return;
+    }
+
+    await addBox(box);
+
+    pending = [];
+    showPending();
+
+    el("boxName").value = "";
+    el("photos").value = "";
+
+    el("status").textContent = "Box saved on this device.";
+    await displayBoxes();
+
+  } catch (error) {
+    el("status").textContent =
+      "Could not save. Check available storage.";
+  }
+}
+</script>
 
 <script>
-function boxHTML(box){
- const items=(box.items||[]).map((item,index)=>`
-  <div class="itemrow">
-   <input value="${escapeHTML(item.name)}" id="name-${box.id}-${index}">
-   <input type="number" min="1" value="${item.quantity}" id="qty-${box.id}-${index}">
-  </div>
- `).join("");
+const DB_NAME = "BoxFinderLocal";
+const STORE_NAME = "boxes";
+let database;
+let pending = [];
 
- const photos=(box.photos||[]).map(photo=>
-  `<img src="${photo}" alt="Box photograph">`
- ).join("");
-
- return `
- <div class="box">
-  <h3>Box ${box.number}: ${escapeHTML(box.name||"Unnamed box")}</h3>
-  <p class="small">${new Date(box.created).toLocaleDateString()}</p>
-  ${items||"<p>No items recorded.</p>"}
-  ${photos}
-  <p>
-   <button onclick="saveEdits(${box.id},${(box.items||[]).length})">Save changes</button>
-   <button class="secondary" onclick="printLabel(${box.id})">Print label</button>
-   <button class="danger" onclick="removeBox(${box.id})">Delete box</button>
-  </p>
- </div>`;
+function el(id) {
+  return document.getElementById(id);
 }
 
-async function displayBoxes(){
- const boxes=await getBoxes();
- boxes.sort((a,b)=>a.number-b.number);
- el("boxes").innerHTML=boxes.length?
-  boxes.map(boxHTML).join(""):"No boxes saved yet.";
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore(STORE_NAME, {
+        keyPath: "id",
+        autoIncrement: true
+      });
+    };
+
+    request.onsuccess = () => {
+      database = request.result;
+      resolve();
+    };
+
+    request.onerror = () => reject(request.error);
+  });
 }
 
-async function saveEdits(id,count){
- const boxes=await getBoxes();
- const box=boxes.find(b=>b.id===id);
- if(!box)return;
- for(let i=0;i<count;i++){
-  const name=el(`name-${id}-${i}`).value.trim();
-  const quantity=Math.max(1,Number(el(`qty-${id}-${i}`).value)||1);
-  box.items[i]={name,quantity};
- }
- await updateBox(box);
- await displayBoxes();
- alert("Changes saved.");
+function getBoxes() {
+  return new Promise((resolve, reject) => {
+    const request = database.transaction(STORE_NAME)
+      .objectStore(STORE_NAME).getAll();
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
 }
 
-async function removeBox(id){
- if(!confirm("Delete this box permanently?"))return;
- await deleteBox(id);
- await displayBoxes();
+function addBox(box) {
+  return new Promise((resolve, reject) => {
+    const request = database.transaction(STORE_NAME, "readwrite")
+      .objectStore(STORE_NAME).add(box);
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
 }
 
-async function searchBoxes(){
- const term=el("search").value.toLowerCase().trim();
- const boxes=await getBoxes();
- const matches=boxes.filter(box=>
-  (box.name||"").toLowerCase().includes(term)||
-  String(box.number).includes(term)||
-  (box.items||[]).some(item=>item.name.toLowerCase().includes(term))
- );
- el("results").innerHTML=matches.length?
-  matches.map(box=>`
-   <div class="box">
-    <strong>Box ${box.number}: ${escapeHTML(box.name||"Unnamed")}</strong>
-    <p>${(box.items||[]).map(item=>
-     `${escapeHTML(item.name)} × ${item.quantity}`
-    ).join(", ")}</p>
-   </div>`).join(""):"No matching boxes found.";
+function updateBox(box) {
+  return new Promise((resolve, reject) => {
+    const request = database.transaction(STORE_NAME, "readwrite")
+      .objectStore(STORE_NAME).put(box);
+
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
 }
 
-async function exportBackup(){
- const boxes=await getBoxes();
- const backup={
-  app:"BoxFinder AI",
-  version:1,
-  exported:new Date().toISOString(),
-  boxes
- };
- const blob=new Blob([JSON.stringify(backup)],{type:"application/json"});
- const url=URL.createObjectURL(blob);
- const link=document.createElement("a");
- link.href=url;
- link.download="BoxFinder-backup.json";
- link.click();
- URL.revokeObjectURL(url);
- el("backupStatus").textContent="Backup file prepared.";
+function deleteBox(id) {
+  return new Promise((resolve, reject) => {
+    const request = database.transaction(STORE_NAME, "readwrite")
+      .objectStore(STORE_NAME).delete(id);
+
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
 }
 
-async function restoreBackup(){
- const file=el("backupFile").files[0];
- if(!file){
-  el("backupStatus").textContent="Choose a backup file first.";
-  return;
- }
- if(!confirm("Restore this backup? Existing box records will be replaced."))return;
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+}
 
- try{
-  const data=JSON.parse(await file.text());
-  if(!Array.isArray(data.boxes))throw new Error("Invalid backup");
+function addItem() {
+  const name = el("itemName").value.trim();
+  const quantity = Math.max(1, Number(el("quantity").value) || 1);
 
-  const transaction=database.transaction(STORE_NAME,"readwrite");
-  const store=transaction.objectStore(STORE_NAME);
-  store.clear();
-  data.boxes.forEach(box=>{
-   const copy={...box};
-   delete copy.id;
-   store.add(copy);
+  if (!name) {
+    el("status").textContent = "Please enter an item name.";
+    return;
+  }
+
+  pending.push({ name, quantity });
+  showPending();
+
+  el("itemName").value = "";
+  el("quantity").value = 1;
+  el("status").textContent = "Item added.";
+}
+
+function showPending() {
+  el("pending").innerHTML = pending.map((item, index) =>
+    `<li>${escapeHTML(item.name)} × ${item.quantity}
+    <button class="secondary" onclick="removePending(${index})">Remove</button></li>`
+  ).join("");
+}
+
+function removePending(index) {
+  pending.splice(index, 1);
+  showPending();
+}
+
+function readPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+async function saveBox() {
+  try {
+    const existing = await getBoxes();
+
+    const pictures = await Promise.all(
+      Array.from(el("photos").files).map(readPhoto)
+    );
+
+    const box = {
+      number: existing.reduce(
+        (n, b) => Math.max(n, b.number || 0), 0
+      ) + 1,
+      name: el("boxName").value.trim(),
+      items: [...pending],
+      photos: pictures,
+      created: new Date().toISOString()
+    };
+
+    if (!box.name && !box.items.length && !pictures.length) {
+      el("status").textContent =
+        "Add a description, item, or photo first.";
+      return;
+    }
+
+    await addBox(box);
+
+    pending = [];
+    showPending();
+
+    el("boxName").value = "";
+    el("photos").value = "";
+
+    el("status").textContent = "Box saved on this device.";
+    await displayBoxes();
+
+  } catch (error) {
+    el("status").textContent =
+      "Could not save. Check available storage.";
+  }
+}
+</script>
+
+<script>
+function boxHTML(box) {
+  const items = (box.items || []).map((item, index) => `
+    <div class="itemrow">
+      <input value="${escapeHTML(item.name)}" id="name-${box.id}-${index}">
+      <input type="number" min="1" value="${item.quantity}" id="qty-${box.id}-${index}">
+    </div>
+  `).join("");
+
+  const photos = (box.photos || []).map(photo =>
+    `<img src="${photo}" alt="Box photograph">`
+  ).join("");
+
+  return `
+    <div class="box">
+      <h3>Box ${box.number}: ${escapeHTML(box.name || "Unnamed box")}</h3>
+      <p class="small">${new Date(box.created).toLocaleDateString()}</p>
+      ${items || "<p>No items recorded.</p>"}
+      ${photos}
+      <p>
+        <button onclick="saveEdits(${box.id},${(box.items || []).length})">Save changes</button>
+        <button class="secondary" onclick="printLabel(${box.id})">Print label</button>
+        <button class="danger" onclick="removeBox(${box.id})">Delete box</button>
+      </p>
+    </div>`;
+}
+
+async function displayBoxes() {
+  const boxes = await getBoxes();
+  boxes.sort((a, b) => a.number - b.number);
+
+  el("boxes").innerHTML = boxes.length
+    ? boxes.map(boxHTML).join("")
+    : "No boxes saved yet.";
+}
+
+async function saveEdits(id, count) {
+  const boxes = await getBoxes();
+  const box = boxes.find(b => b.id === id);
+  if (!box) return;
+
+  for (let i = 0; i < count; i++) {
+    const name = el(`name-${id}-${i}`).value.trim();
+    const quantity = Math.max(1, Number(el(`qty-${id}-${i}`).value) || 1);
+    box.items[i] = { name, quantity };
+  }
+
+  await updateBox(box);
+  await displayBoxes();
+  alert("Changes saved.");
+}
+
+async function removeBox(id) {
+  if (!confirm("Delete this box permanently?")) return;
+  await deleteBox(id);
+  await displayBoxes();
+}
+
+async function searchBoxes() {
+  const term = el("search").value.toLowerCase().trim();
+  const boxes = await getBoxes();
+
+  const matches = boxes.filter(box =>
+    (box.name || "").toLowerCase().includes(term) ||
+    String(box.number).includes(term) ||
+    (box.items || []).some(item =>
+      item.name.toLowerCase().includes(term)
+    )
+  );
+
+  el("results").innerHTML = matches.length
+    ? matches.map(box => `
+      <div class="box">
+        <strong>Box ${box.number}: ${escapeHTML(box.name || "Unnamed")}</strong>
+        <p>${(box.items || []).map(item =>
+          `${escapeHTML(item.name)} × ${item.quantity}`
+        ).join(", ")}</p>
+      </div>`).join("")
+    : "No matching boxes found.";
+}
+
+async function exportBackup() {
+  const boxes = await getBoxes();
+  const backup = {
+    app: "BoxFinder AI",
+    version: 1,
+    exported: new Date().toISOString(),
+    boxes
+  };
+
+  const blob = new Blob([JSON.stringify(backup)], {
+    type: "application/json"
   });
 
-  transaction.oncomplete=async()=>{
-   el("backupStatus").textContent="Backup restored.";
-   await displayBoxes();
-  };
-  transaction.onerror=()=>{
-   el("backupStatus").textContent="Restore failed.";
-  };
- }catch(error){
-  el("backupStatus").textContent="That backup file could not be read.";
- }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "BoxFinder-backup.json";
+  link.click();
+  URL.revokeObjectURL(url);
+
+  el("backupStatus").textContent = "Backup file prepared.";
 }
 
-async function printLabel(id){
- const boxes=await getBoxes();
- const box=boxes.find(b=>b.id===id);
- if(!box)return;
+async function restoreBackup() {
+  const file = el("backupFile").files[0];
 
- const label=window.open("","_blank");
- if(!label){
-  alert("Please allow pop-ups to print a label.");
-  return;
- }
+  if (!file) {
+    el("backupStatus").textContent = "Choose a backup file first.";
+    return;
+  }
 
- label.document.write(`
-  <html><head><title>Box label</title></head>
-  <body style="font-family:Arial;text-align:center;padding:30px">
-  <h1>BOX ${box.number}</h1>
-  <h2>${escapeHTML(box.name||"Unnamed box")}</h2>
-  <p>${(box.items||[]).map(item=>
-   `${escapeHTML(item.name)} × ${item.quantity}`
-  ).join("<br>")}</p>
-  <p>BoxFinder AI</p>
-  <button onclick="window.print()">Print</button>
-  </body></html>
- `);
- label.document.close();
+  if (!confirm("Restore this backup? Existing box records will be replaced.")) return;
+
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data.boxes)) throw new Error("Invalid backup");
+
+    const transaction = database.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    store.clear();
+
+    data.boxes.forEach(box => {
+      const copy = { ...box };
+      delete copy.id;
+      store.add(copy);
+    });
+
+    transaction.oncomplete = async () => {
+      el("backupStatus").textContent = "Backup restored.";
+      await displayBoxes();
+    };
+
+    transaction.onerror = () => {
+      el("backupStatus").textContent = "Restore failed.";
+    };
+
+  } catch (error) {
+    el("backupStatus").textContent = "That backup file could not be read.";
+  }
 }
 
-async function startApp(){
- try{
-  await openDatabase();
-  await displayBoxes();
- }catch(error){
-  el("boxes").textContent="Storage could not be opened in this browser.";
- }
+async function printLabel(id) {
+  const boxes = await getBoxes();
+  const box = boxes.find(b => b.id === id);
+  if (!box) return;
+
+  const label = window.open("", "_blank");
+
+  if (!label) {
+    alert("Please allow pop-ups to print a label.");
+    return;
+  }
+
+  label.document.write(`
+    <html>
+    <head><title>Box label</title></head>
+    <body style="font-family:Arial;text-align:center;padding:30px">
+      <h1>BOX ${box.number}</h1>
+      <h2>${escapeHTML(box.name || "Unnamed box")}</h2>
+      <p>${(box.items || []).map(item =>
+        `${escapeHTML(item.name)} × ${item.quantity}`
+      ).join("<br>")}</p>
+      <p>BoxFinder AI</p>
+      <button onclick="window.print()">Print</button>
+    </body>
+    </html>
+  `);
+
+  label.document.close();
+}
+
+async function startApp() {
+  try {
+    await openDatabase();
+    await displayBoxes();
+  } catch (error) {
+    el("boxes").textContent =
+      "Storage could not be opened in this browser.";
+  }
 }
 
 startApp();
