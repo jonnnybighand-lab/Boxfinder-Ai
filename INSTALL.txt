@@ -1,0 +1,51 @@
+BOXFINDER AI — CONTINUOUS LIVE SCAN UPDATE
+
+WHAT'S NEW
+- Camera preview stays running while BoxFinder repeatedly checks frames.
+- Scans about every 2.3 seconds (depending on network response time).
+- Speaks each newly recognized item aloud.
+- Shows editable item name, description and category.
+- Filters duplicate names during the current scan session.
+- Keeps scanning after temporary connection errors.
+- Example pictures load in the background and do not pause scanning.
+- Uses your existing IndexedDB database name and schema; this update does not intentionally clear inventory.
+
+IMPORTANT
+This is a secure HTTPS web app, not an offline standalone HTML camera app. For iPhone camera access, use the HTTPS GitHub Pages address in Safari. The phone HTML file is a separate copy, but opening it directly from Files may not grant camera access. AI recognition also requires the secure Render server and a private GEMINI_API_KEY environment variable.
+
+BEFORE INSTALLING
+1. Open your current BoxFinder website.
+2. Go to Backup and export a backup. Save it in Files or iCloud Drive.
+3. Do not delete or replace the old copy until the backup is safely saved.
+
+UPDATE THE GITHUB PAGES APP
+1. Open the GitHub repository that publishes https://jonnnybighand-lab.github.io/Boxfind2/.
+2. Replace the repository's root index.html with this package's index.html.
+3. Commit the change. GitHub Pages will publish the updated app.
+
+UPDATE THE RENDER SERVER REPOSITORY
+1. In the boxfinder-ai-server repository, replace server.js, package.json and render.yaml with the matching files in this package.
+2. Replace public/index.html with this package's public/index.html (create the public folder if needed).
+3. Commit the changes and wait for Render to deploy.
+4. In Render Environment, set GEMINI_API_KEY to your NEW Google AI Studio key. Do not put the key in GitHub, HTML, or ChatGPT.
+5. Keep GEMINI_MODEL as gemini-2.5-flash unless Google reports that model is unavailable.
+6. ALLOWED_ORIGIN should be https://jonnnybighand-lab.github.io.
+
+CONNECT THE APP
+1. Open BoxFinder in Safari using the HTTPS GitHub Pages address.
+2. Go to Add Box > AI setup.
+3. Enter your Render service URL (the https://...onrender.com address) and save it.
+4. The status should say Google AI is configured.
+5. Open Add Box > Start Live Scan. Allow camera access and speech when prompted.
+
+HOW TO USE LIVE SCAN
+- Tap Start Live Scan once.
+- Keep the camera preview open and move the phone slowly from one object to the next.
+- BoxFinder checks new frames automatically and speaks newly recognized items.
+- Tap Voice on/off to control announcements.
+- Tap Stop scanning when finished.
+
+LIMITATIONS
+- This is repeated AI analysis of live camera frames, not a recording or frame-by-frame object detector. Recognition depends on lighting, focus, network speed, and the AI service.
+- The app analyzes one frame at a time and waits for the server response before the next check to avoid overlapping requests.
+- Duplicate filtering is based on normalized item names within the current scan session. Similar objects with the same name may be treated as duplicates.
